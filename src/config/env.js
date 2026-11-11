@@ -1,4 +1,6 @@
-const port = Number(process.env.PORT);
+require('dotenv').config();
+
+const port = Number(process.env.PORT) || 3000;
 
 const db = {
     host: process.env.DB_HOST,
@@ -8,4 +10,8 @@ const db = {
     password: process.env.DB_PASSWORD,
 };
 
-module.exports = { port, db };
+const jwtSecret = process.env.JWT_SECRET;
+const storageDir = process.env.STORAGE_DIR || './storage';
+const isProduction = process.env.NODE_ENV === 'production';
+
+module.exports = { port, db, jwtSecret, storageDir, isProduction };

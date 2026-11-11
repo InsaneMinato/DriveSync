@@ -11,3 +11,5 @@ function validate(schema) {
         next();
     }
 }
+
+module.exports = validate;

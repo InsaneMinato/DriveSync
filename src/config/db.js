@@ -1,4 +1,3 @@
-// post gre sql pool connexion
 const { Pool } = require('pg');
 const { db } = require('./env');
 
