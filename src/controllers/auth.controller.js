@@ -17,7 +17,7 @@ async function register(req, res) {
 async function login(req, res) {
     const {email, password} = req.body;
     const { user, token } = await authService.login(email, password);
-    res.cookie('token', token, cookieOptions).json(user);
+    res.status(200).cookie('token', token, cookieOptions).json(user);
 }
 
 async function logout(req, res) {
