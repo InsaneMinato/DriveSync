@@ -8,7 +8,7 @@ const fileController = require('../controllers/files.controller');
 const MAX_SIZE = 5 * 1024 * 1024;
 const upload = multer({ storage: multer.memoryStorage() });
 
-const FileSchema = z.object({
+const FileUploadSchema = z.object({
     file: z.object({
         buffer: z.instanceof(Buffer),
         size: z.number().max(MAX_SIZE, "Fichier trop grand : Max 5 Mo"),
@@ -16,6 +16,10 @@ const FileSchema = z.object({
     name: z.string().min(3, "Nom du fichier : 3 caractères minimum"),
 });
 
-router.post('/upload', upload.single('fichier'), validate(FileSchema), asyncHandler(fileController.upload))
+const fileIdSchema = z.object({
+    id: z.uuid(),
+})
 
+router.post('/upload', upload.single('fichier'), validate(FileUploadSchema), asyncHandler(fileController.upload))
+router.get('/:id', validate(fileIdSchema, 'params'), asyncHandler(fileController.getFileById));
 module.exports = router;

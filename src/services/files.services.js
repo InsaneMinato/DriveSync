@@ -4,4 +4,8 @@ async function upload(file, name){
     return fileRepo.upload(file.buffer.toString('utf-8'), name);
 }
 
-module.exports = { upload };
+async function getFileById(id){
+    return fileRepo.findById(id)
+}
+
+module.exports = { upload, getFileById };

@@ -9,6 +9,12 @@ async function upload(file, name){
 }
 
 async function findById(id) {
+    const { rows } = await pool.query(
+        'SELECT id, file, name, created_at FROM files WHERE id = $1',
+        [id]
+    );
+    return rows[0];
 }
+
 
 module.exports = { findById, upload };
