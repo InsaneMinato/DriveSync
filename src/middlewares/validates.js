@@ -2,7 +2,8 @@ const AppError = require('../utils/AppError');
 
 function validate(schema) {
     return function validateMiddleware(req, res, next) {
-        const result = schema.safeParse(req.body);
+        const input = req.file ? { ...req.body, file: req.file } : req.body;
+        const result = schema.safeParse(input);
         if (!result.success) {
             const message = result.error.issues[0].message;
             return next(new AppError(message, 400));
