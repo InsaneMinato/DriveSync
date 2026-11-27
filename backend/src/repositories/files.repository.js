@@ -16,5 +16,13 @@ async function findById(id) {
     return rows[0];
 }
 
+async function deleteById(id) {
+    const { rows } = await pool.query(
+        'DELETE FROM files WHERE id = $1',
+        [id]
+    )
+    return rows[0];
+}
 
-module.exports = { findById, upload };
+
+module.exports = { findById, upload, deleteById };

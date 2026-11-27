@@ -8,4 +8,11 @@ async function insert(type, name, parentId, ownerId){
     return rows[0];
 }
 
-module.exports = { insert };
+async function findById(id) {
+    const { rows } = await pool.query(
+        'SELECT id, type, name, parent_id, owner_id FROM nodes WHERE id = $1',
+        [id]
+    );
+    return rows[0];
+}
+module.exports = { insert, findById };

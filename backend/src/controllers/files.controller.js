@@ -22,4 +22,10 @@ async function getFileById(req, res){
     });
 }
 
-module.exports = { upload, getFileById };
+async function deleteById(req, res){
+    const { id } = req.params;
+    const file = await fileServices.deleteById(id)
+    res.sendStatus(204);
+}
+
+module.exports = { upload, getFileById, deleteById };
