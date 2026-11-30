@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <title>Test API DriveSync</title>
+    <style>
+        body { font-family: sans-serif; max-width: 900px; margin: 20px auto; padding: 0 10px; }
+        table { border-collapse: collapse; width: 100%; margin: 10px 0; }
+        th, td { border: 1px solid #ccc; padding: 6px 8px; text-align: left; }
+        th { background: #f0f0f0; }
+        pre { background: #f6f6f6; padding: 10px; white-space: pre-wrap; word-break: break-all; }
+        #contenu { max-height: 300px; overflow: auto; }
+        .id { font-family: monospace; font-size: 12px; }
+    </style>
+</head>
+<body>
+
+<h2>Compte</h2>
+<input id="username" placeholder="Nom d'utilisateur" minlength="3" maxlength="30" required>
+<input id="email" type="email" placeholder="Email" required>
+<input id="password" type="password" placeholder="Mot de passe" minlength="8" maxlength="72" required>
+<button onclick="register()">Créer un compte</button>
+<button onclick="login()">Se connecter</button>
+<button onclick="logout()">Se déconnecter</button>
+
+<h2>Envoyer un fichier</h2>
+<input type="file" id="fichier">
+<input id="nomFichier" placeholder="Nom du fichier" minlength="3" required>
+<input id="userId" placeholder="ID utilisateur (UUID)" pattern="[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}" required>
+<input id="parentId" placeholder="ID du dossier parent (UUID, facultatif)" pattern="[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}">
+<button onclick="upload()">Envoyer le fichier</button>
+
+<h2>Mes fichiers</h2>
+<input id="parentListe" placeholder="ID du dossier parent (UUID, facultatif)" pattern="[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}">
+<button onclick="listFiles()">Actualiser la liste</button>
+<table>
+    <thead>
+        <tr><th>Nom</th><th>ID</th><th>Créé le</th><th>Actions</th></tr>
+    </thead>
+    <tbody id="liste">
+        <tr><td colspan="4">Aucune liste chargée.</td></tr>
+    </tbody>
+</table>
+
+<h2>Contenu du fichier</h2>
+<div id="titreContenu"></div>
+<pre id="contenu">Clique sur « Voir » pour afficher un fichier.</pre>
+
+<h2>Réponse de l'API</h2>
+<pre id="resultat"></pre>
+
+<script>
+    const BASE = "/api";
+    const headers = { "Content-Type": "application/json" };
+
+    const affiche = (data) => {
+        document.getElementById("resultat").textContent = JSON.stringify(data, null, 2);
+    };
+
+    async function requete(path, options = {}) {
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), 8000);
+        let res;
+        try {
+            res = await fetch(`${BASE}${path}`, {
+                credentials: "include",
+                signal: controller.signal,
+                ...options
+            });
+        } catch (e) {
+            if (e.name === "AbortError") throw new Error("Pas de réponse du serveur après 8 secondes.");
+            throw e;
+        } finally {
+            clearTimeout(timer);
+        }
+
+        if (res.status === 204) {
+            return { status: res.status, message: "Succès" };
+        }
+
+        const text = await res.text();
+        let data;
+        try {
+            data = text ? JSON.parse(text) : null;
+        } catch {
+            data = text;
+        }
+
+        if (!res.ok) {
+            throw new Error(data?.message || `Erreur HTTP ${res.status}`);
+        }
+
+        return data;
+    }
+
+    async function executer(action) {
+        try {
+            const data = await action();
+            affiche(data);
+            return data;
+        } catch (error) {
+            affiche({ error: error.message });
+        }
+    }
+
+    function formatDate(f) {
+        const d = f.createdAt || f.created_at || f.date;
+        if (!d) return "";
+        const date = new Date(d);
+        return isNaN(date) ? d : date.toLocaleString("fr-FR");
+    }
+
+    function afficherListe(files) {
+        const tbody = document.getElementById("liste");
+        tbody.innerHTML = "";
+
+        if (!files.length) {
+            tbody.innerHTML = '<tr><td colspan="4">Aucun fichier.</td></tr>';
+            return;
+        }
+
+        for (const f of files) {
+            const tr = document.createElement("tr");
+
+            const tdNom = document.createElement("td");
+            tdNom.textContent = f.name;
+
+            const tdId = document.createElement("td");
+            tdId.className = "id";
+            tdId.textContent = f.id;
+
+            const tdDate = document.createElement("td");
+            tdDate.textContent = formatDate(f);
+
+            const tdActions = document.createElement("td");
+            const btnVoir = document.createElement("button");
+            btnVoir.textContent = "Voir";
+            btnVoir.onclick = () => voirFichier(f.id);
+            const btnSuppr = document.createElement("button");
+            btnSuppr.textContent = "Supprimer";
+            btnSuppr.onclick = () => supprimerFichier(f.id);
+            tdActions.append(btnVoir, " ", btnSuppr);
+
+            tr.append(tdNom, tdId, tdDate, tdActions);
+            tbody.appendChild(tr);
+        }
+    }
+
+    function decodeContenu(data) {
+        if (data.encoding !== "base64" || !data.content) return data.content ?? data.contenu ?? JSON.stringify(data, null, 2);
+        const bytes = Uint8Array.from(atob(data.content), (character) => character.charCodeAt(0));
+        return new TextDecoder().decode(bytes);
+    }
+
+    async function listFiles() {
+        const parentId = document.getElementById("parentListe").value.trim();
+        const query = parentId ? `?parentId=${encodeURIComponent(parentId)}` : "";
+        const data = await executer(() => requete(`/files/files${query}`, { method: "POST" }));
+        if (!data) return;
+        const files = Array.isArray(data) ? data : (data.files || []);
+        afficherListe(files);
+    }
+
+    async function voirFichier(id) {
+        const data = await executer(() => requete(`/files/${encodeURIComponent(id)}`));
+        if (!data) return;
+        document.getElementById("titreContenu").textContent = `${data.name} (${id})`;
+        document.getElementById("contenu").textContent = decodeContenu(data);
+    }
+
+    async function supprimerFichier(id) {
+        if (!confirm("Supprimer ce fichier ?")) return;
+        await executer(() => requete(`/files/${encodeURIComponent(id)}`, { method: "DELETE" }));
+        document.getElementById("titreContenu").textContent = "";
+        document.getElementById("contenu").textContent = "Clique sur « Voir » pour afficher un fichier.";
+        listFiles();
+    }
+
+    async function register() {
+        await executer(() => requete("/auth/register", {
+            method: "POST",
+            headers,
+            body: JSON.stringify({
+                username: document.getElementById("username").value,
+                email: document.getElementById("email").value,
+                password: document.getElementById("password").value
+            })
+        }));
+    }
+
+    async function login() {
+        const data = await executer(() => requete("/auth/login", {
+            method: "POST",
+            headers,
+            body: JSON.stringify({
+                email: document.getElementById("email").value,
+                password: document.getElementById("password").value
+            })
+        }));
+        if (data) listFiles();
+    }
+
+    async function logout() {
+        await executer(() => requete("/auth/logout", { method: "POST" }));
+        document.getElementById("liste").innerHTML = '<tr><td colspan="4">Aucune liste chargée.</td></tr>';
+    }
+
+    async function upload() {
+        const data = await executer(() => {
+            const file = document.getElementById("fichier").files[0];
+            const name = document.getElementById("nomFichier").value.trim();
+            const userId = document.getElementById("userId").value.trim();
+            const parentId = document.getElementById("parentId").value.trim();
+            if (!file) throw new Error("Sélectionnez un fichier.");
+            if (name.length < 3) throw new Error("Le nom du fichier doit contenir au moins 3 caractères.");
+            if (file.size > 5 * 1024 * 1024) throw new Error("Le fichier ne doit pas dépasser 5 Mo.");
+            if (!userId) throw new Error("Saisissez l'ID UUID de l'utilisateur.");
+
+            const form = new FormData();
+            form.append("fichier", file);
+            form.append("name", name);
+            form.append("userId", userId);
+            if (parentId) form.append("parentId", parentId);
+            return requete("/files/upload", { method: "POST", body: form });
+        });
+        if (data) listFiles();
+    }
+
+    document.getElementById("fichier").addEventListener("change", (event) => {
+        const file = event.target.files[0];
+        if (file && !document.getElementById("nomFichier").value) {
+            document.getElementById("nomFichier").value = file.name;
+        }
+    });
+</script>
+
+</body>
+</html>

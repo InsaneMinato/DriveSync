@@ -22,7 +22,7 @@ async function login(req, res) {
 
 async function logout(req, res) {
     res.clearCookie('token', cookieOptions);
-    res.status(204);
+    res.status(204).end();
 }
 
 module.exports = { register, login, logout };

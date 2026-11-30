@@ -24,5 +24,12 @@ async function deleteById(id) {
     return rows[0];
 }
 
+async function findAll() {
+    const { rows } = await pool.query(
+        'SELECT id, name, created_at FROM files'
+    );
+    return rows;
+}
 
-module.exports = { findById, upload, deleteById };
+
+module.exports = { findById, upload, deleteById, findAll };

@@ -14,7 +14,8 @@ const FileUploadSchema = z.object({
         size: z.number().max(MAX_SIZE, "Fichier trop grand : Max 5 Mo"),
     }),
     name: z.string().min(3, "Nom du fichier : 3 caractères minimum"),
-    //userId: z.uuid("L'id de l'utilisateur doit être un UUID"),
+    userId: z.uuid("L'id de l'utilisateur doit être un UUID"),
+    parentId: z.uuid("L'id du parent doit être un UUID").optional(),
 });
 
 const fileIdSchema = z.object({
@@ -22,6 +23,7 @@ const fileIdSchema = z.object({
 })
 
 router.post('/upload', upload.single('fichier'), validate(FileUploadSchema), asyncHandler(fileController.upload))
+router.post('/files', asyncHandler(fileController.getAllFiles));
 router.get('/:id', validate(fileIdSchema, 'params'), asyncHandler(fileController.getFileById));
 router.delete('/:id', validate(fileIdSchema, 'params'), asyncHandler(fileController.deleteById));
 
