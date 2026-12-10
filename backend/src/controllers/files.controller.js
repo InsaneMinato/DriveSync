@@ -4,6 +4,7 @@ const AppError = require('../utils/AppError');
 async function upload(req, res){
     const { name, file, parentId } = req.body;
     const uploadedFile = await fileServices.upload(file, name, req.user.id, parentId);
+    if (!uploadedFile) throw new AppError('Dossier introuvable', 404);
     res.status(201).json({
         id: uploadedFile.id,
         content: uploadedFile.file.toString('base64'),
@@ -33,6 +34,7 @@ async function deleteById(req, res){
 async function getAllFiles(req, res){
     const { parentId } = res.locals.query;
     const files = await fileServices.getAllFiles(parentId || null, req.user.id);
+    if (!files) throw new AppError('Dossier introuvable', 404);
     res.status(200).json(files);
 }
 

@@ -8,25 +8,43 @@ async function upload(file, name){
     return rows[0];
 }
 
-async function findById(id) {
+async function findById(id, ownerId) {
     const { rows } = await pool.query(
-        'SELECT id, file, name, created_at FROM files WHERE id = $1',
-        [id]
+        `SELECT f.id, f.file, f.name, f.created_at
+         FROM files f
+         JOIN nodes n ON n.file_id = f.id
+         WHERE f.id = $1 AND n.owner_id = $2 AND n.type = 'file'`,
+        [id, ownerId]
     );
     return rows[0];
 }
 
-async function deleteById(id) {
+async function deleteById(id, ownerId) {
     const { rows } = await pool.query(
-        'DELETE FROM files WHERE id = $1',
-        [id]
+        `WITH owned_node AS (
+             DELETE FROM nodes
+             WHERE file_id = $1 AND owner_id = $2 AND type = 'file'
+             RETURNING file_id
+         )
+         DELETE FROM files f
+         USING owned_node n
+         WHERE f.id = n.file_id
+         RETURNING f.id`,
+        [id, ownerId]
     )
     return rows[0];
 }
 
-async function findAll() {
+async function findAll(parentId, ownerId) {
     const { rows } = await pool.query(
-        'SELECT id, name, created_at FROM files'
+        `SELECT f.id, f.name, f.created_at
+         FROM files f
+         JOIN nodes n ON n.file_id = f.id
+         WHERE n.owner_id = $2
+           AND n.type = 'file'
+           AND n.parent_id IS NOT DISTINCT FROM $1
+         ORDER BY f.created_at DESC`,
+        [parentId, ownerId]
     );
     return rows;
 }

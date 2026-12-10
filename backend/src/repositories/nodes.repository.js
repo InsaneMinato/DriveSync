@@ -1,9 +1,9 @@
 const pool = require('../config/db');
 
-async function insert(type, name, parentId, ownerId, id){
+async function insert(type, name, parentId, ownerId, fileId = null){
     const { rows } = await pool.query(
-        'INSERT INTO nodes (type, name, parent_id, owner_id, id) VALUES ($1, $2, $3, $4, $5) RETURNING id',
-        [type, name, parentId, ownerId, id]
+        'INSERT INTO nodes (type, name, parent_id, owner_id, file_id) VALUES ($1, $2, $3, $4, $5) RETURNING id',
+        [type, name, parentId, ownerId, fileId]
     );
     return rows[0];
 }
@@ -16,22 +16,12 @@ async function findById(id) {
     return rows[0];
 }
 
-async function findAllFileId(parentId) {
+async function findOwnedFolder(id, ownerId) {
     const { rows } = await pool.query(
-        'SELECT id, file_id, type, name, parent_id, owner_id FROM nodes WHERE parent_id = $1',
-        [parentId]
+        "SELECT id FROM nodes WHERE id = $1 AND owner_id = $2 AND type = 'folder'",
+        [id, ownerId]
     );
-    return rows.map(function (row) {
-        return row.file_id;
-    });
-}
-
-async function deleteById(fileId) {
-    const { rows } = await pool.query(
-        'DELETE FROM nodes WHERE file_id = $1',
-        [fileId]
-    )
     return rows[0];
 }
 
-module.exports = { insert, findById, findAllFileId, deleteById };
+module.exports = { insert, findById, findOwnedFolder };
