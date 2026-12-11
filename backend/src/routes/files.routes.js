@@ -3,7 +3,6 @@ const multer = require('multer');
 const { z } = require('zod');
 const validate = require('../middlewares/validates');
 const requireAuth = require('../middlewares/requireAuth');
-const asyncHandler = require('../utils/asyncHandler');
 const fileController = require('../controllers/files.controller');
 
 router.use(requireAuth);
@@ -28,9 +27,9 @@ const fileListSchema = z.object({
     parentId: z.uuid().optional(),
 });
 
-router.post('/upload', upload.single('fichier'), validate(FileUploadSchema), asyncHandler(fileController.upload))
-router.get('/files', validate(fileListSchema, 'query'), asyncHandler(fileController.getAllFiles));
-router.get('/:id', validate(fileIdSchema, 'params'), asyncHandler(fileController.getFileById));
-router.delete('/:id', validate(fileIdSchema, 'params'), asyncHandler(fileController.deleteById));
+router.post('/upload', upload.single('fichier'), validate(FileUploadSchema), fileController.upload);
+router.get('/files', validate(fileListSchema, 'query'), fileController.getAllFiles);
+router.get('/:id', validate(fileIdSchema, 'params'), fileController.getFileById);
+router.delete('/:id', validate(fileIdSchema, 'params'), fileController.deleteById);
 
 module.exports = router;

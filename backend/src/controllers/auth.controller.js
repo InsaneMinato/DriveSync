@@ -9,20 +9,32 @@ const cookieOptions = {
 };
 
 async function register(req, res) {
-    const {username, email, password} = req.body;
-    const user = await authService.register(username, email, password);
-    res.status(201).json(user);
+    try {
+        const {username, email, password} = req.body;
+        const user = await authService.register(username, email, password);
+        res.status(201).json(user);
+    } catch (err) {
+        res.status(err?.status || 500).json({ message: err?.message || 'Internal Server Error' });
+    }
 }
 
 async function login(req, res) {
-    const {email, password} = req.body;
-    const { user, token } = await authService.login(email, password);
-    res.status(200).cookie('token', token, cookieOptions).json(user);
+    try {
+        const {email, password} = req.body;
+        const { user, token } = await authService.login(email, password);
+        res.status(200).cookie('token', token, cookieOptions).json(user);
+    } catch (err) {
+        res.status(err?.status || 500).json({ message: err?.message || 'Internal Server Error' });
+    }
 }
 
 async function logout(req, res) {
-    res.clearCookie('token', cookieOptions);
-    res.status(204).end();
+    try {
+        res.clearCookie('token', cookieOptions);
+        res.status(204).end();
+    } catch (err) {
+        res.status(err?.status || 500).json({ message: err?.message || 'Internal Server Error' });
+    }
 }
 
 module.exports = { register, login, logout };

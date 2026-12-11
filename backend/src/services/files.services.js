@@ -3,28 +3,48 @@ const nodeRepo = require('../repositories/nodes.repository');
 
 
 async function upload(file, name, userId, parentId){
-    if (parentId && !await nodeRepo.findOwnedFolder(parentId, userId)) {
-        return null;
-    }
+    try {
+        if (parentId && !await nodeRepo.findOwnedFolder(parentId, userId)) {
+            return null;
+        }
 
-    const fileData = await fileRepo.upload(file.buffer, name);
-    await nodeRepo.insert("file", name, parentId, userId, fileData.id);
-    return fileData;
+        const fileData = await fileRepo.upload(file.buffer, name);
+        await nodeRepo.insert("file", name, parentId, userId, fileData.id);
+        return fileData;
+    } catch (err) {
+        console.error('Error', err, ', message:', err?.message);
+        throw err;
+    }
 }
 
 async function getFileById(id, userId){
-    return fileRepo.findById(id, userId)
+    try {
+        return await fileRepo.findById(id, userId);
+    } catch (err) {
+        console.error('Error', err, ', message:', err?.message);
+        throw err;
+    }
 }
 
 async function deleteById(id, userId){
-    return fileRepo.deleteById(id, userId)
+    try {
+        return await fileRepo.deleteById(id, userId);
+    } catch (err) {
+        console.error('Error', err, ', message:', err?.message);
+        throw err;
+    }
 }
 
 async function getAllFiles(parentId, userId){
-    if (parentId && !await nodeRepo.findOwnedFolder(parentId, userId)) {
-        return null;
+    try {
+        if (parentId && !await nodeRepo.findOwnedFolder(parentId, userId)) {
+            return null;
+        }
+        return await fileRepo.findAll(parentId, userId);
+    } catch (err) {
+        console.error('Error', err, ', message:', err?.message);
+        throw err;
     }
-    return fileRepo.findAll(parentId, userId);
 }
 
 module.exports = { upload, getFileById, deleteById, getAllFiles };

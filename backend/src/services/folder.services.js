@@ -2,21 +2,36 @@ const folderRepository = require('../repositories/folder.repository');
 const nodeRepository = require('../repositories/nodes.repository');
 
 async function createFolder(name, parentId, ownerId) {
-    if (parentId && !await nodeRepository.findOwnedFolder(parentId, ownerId)) {
-        return null;
+    try {
+        if (parentId && !await nodeRepository.findOwnedFolder(parentId, ownerId)) {
+            return null;
+        }
+        return await folderRepository.createFolder(name, parentId, ownerId);
+    } catch (err) {
+        console.error('Error', err, ', message:', err?.message);
+        throw err;
     }
-    return folderRepository.createFolder(name, parentId, ownerId);
 }
 
 async function getFolderById(id, ownerId) {
-    return folderRepository.findById(id, ownerId);
+    try {
+        return await folderRepository.findById(id, ownerId);
+    } catch (err) {
+        console.error('Error', err, ', message:', err?.message);
+        throw err;
+    }
 }
 
 async function getAllFolders(parentId, ownerId) {
-    if (parentId && !await nodeRepository.findOwnedFolder(parentId, ownerId)) {
-        return null;
+    try {
+        if (parentId && !await nodeRepository.findOwnedFolder(parentId, ownerId)) {
+            return null;
+        }
+        return await folderRepository.findAll(parentId, ownerId);
+    } catch (err) {
+        console.error('Error', err, ', message:', err?.message);
+        throw err;
     }
-    return folderRepository.findAll(parentId, ownerId);
 }
 
 module.exports = { createFolder, getFolderById, getAllFolders };

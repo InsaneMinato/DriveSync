@@ -2,7 +2,6 @@ const router = require('express').Router();
 const { z } = require('zod');
 const validate = require('../middlewares/validates');
 const authController = require('../controllers/auth.controller');
-const asyncHandler = require('../utils/asyncHandler');
 
 const registerSchema = z.object({
     username: z.string().min(3, 'Nom d\'utilisateur : 3 caractères minimum').max(30),
@@ -15,8 +14,8 @@ const loginSchema = z.object({
     password: z.string().min(1, 'Mot de passe requis'),
 });
 
-router.post('/register', validate(registerSchema), asyncHandler(authController.register))
-router.post('/login', validate(loginSchema), asyncHandler(authController.login))
-router.post('/logout', asyncHandler(authController.logout))
+router.post('/register', validate(registerSchema), authController.register);
+router.post('/login', validate(loginSchema), authController.login);
+router.post('/logout', authController.logout);
 
 module.exports = router;
